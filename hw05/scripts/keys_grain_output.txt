@@ -1,0 +1,79 @@
+=== ROW / COLUMN COUNTS vs HANDOUT ===
+dim_advisor: rows=25 cols=7 expected=25 x 7 -> PASS
+dim_benchmark: rows=8 cols=4 expected=8 x 4 -> PASS
+dim_client: rows=2,500 cols=14 expected=2,500 x 14 -> PASS
+dim_date: rows=1,827 cols=12 expected=1,827 x 12 -> PASS
+dim_security: rows=500 cols=8 expected=500 x 8 -> PASS
+fact_fees: rows=122,197 cols=8 expected=122,197 x 8 -> PASS
+fact_portfolio_snapshot: rows=129,547 cols=14 expected=129,547 x 14 -> PASS
+fact_transactions: rows=298,572 cols=10 expected=298,572 x 10 -> PASS
+
+=== PRIMARY KEYS (must be unique and never blank) ===
+dim_advisor[advisor_id]: rows=25 unique=25 blanks=0 -> PASS
+dim_benchmark[benchmark_id]: rows=8 unique=8 blanks=0 -> PASS
+dim_client[client_id]: rows=2,500 unique=2,500 blanks=0 -> PASS
+dim_date[date_id]: rows=1,827 unique=1,827 blanks=0 -> PASS
+dim_security[security_id]: rows=500 unique=500 blanks=0 -> PASS
+fact_fees[fee_id]: rows=122,197 unique=122,197 blanks=0 -> PASS
+fact_portfolio_snapshot[snapshot_id]: rows=129,547 unique=129,547 blanks=0 -> PASS
+fact_transactions[txn_id]: rows=298,572 unique=298,572 blanks=0 -> PASS
+dim_date[date] (alternate key, used by the date joins): unique=True blanks=0
+
+=== FOREIGN KEYS (every non-blank value must exist in the parent) ===
+dim_client[advisor_id] -> dim_advisor[advisor_id]: blanks=0 orphans=0 -> PASS
+dim_security[benchmark_id] -> dim_benchmark[benchmark_id]: blanks=0 orphans=0 -> PASS
+fact_fees[client_id] -> dim_client[client_id]: blanks=0 orphans=0 -> PASS
+fact_fees[advisor_id] -> dim_advisor[advisor_id]: blanks=0 orphans=0 -> PASS
+fact_fees[fee_date] -> dim_date[date]: blanks=0 orphans=0 -> PASS
+fact_portfolio_snapshot[client_id] -> dim_client[client_id]: blanks=0 orphans=0 -> PASS
+fact_portfolio_snapshot[advisor_id] -> dim_advisor[advisor_id]: blanks=0 orphans=0 -> PASS
+fact_portfolio_snapshot[benchmark_id] -> dim_benchmark[benchmark_id]: blanks=0 orphans=0 -> PASS
+fact_portfolio_snapshot[snapshot_date] -> dim_date[date]: blanks=0 orphans=0 -> PASS
+fact_transactions[client_id] -> dim_client[client_id]: blanks=0 orphans=0 -> PASS
+fact_transactions[advisor_id] -> dim_advisor[advisor_id]: blanks=0 orphans=0 -> PASS
+fact_transactions[security_id] -> dim_security[security_id]: blanks=101,528 orphans=0 -> PASS
+fact_transactions[txn_date] -> dim_date[date]: blanks=0 orphans=0 -> PASS
+
+=== DATE JOIN CHECK ===
+fact_fees[fee_date]: sample='2020-01-01', matches dim_date[date]=100%, matches dim_date[date_id]=0%
+fact_portfolio_snapshot[snapshot_date]: sample='2020-01-01', matches dim_date[date]=100%, matches dim_date[date_id]=0%
+fact_transactions[txn_date]: sample='2023-12-16', matches dim_date[date]=100%, matches dim_date[date_id]=0%
+
+=== BLANK security_id BY txn_type (Part E a) ===
+txn_type      security_blank
+Advisory Fee  True              35742
+Buy           False             83498
+Deposit       True              35956
+Dividend      False             53826
+Sell          False             59720
+Withdrawal    True              29830
+
+=== DOES FACT advisor_id ALWAYS EQUAL THE CLIENT'S advisor_id? (Part E b) ===
+fact_fees: rows where fact advisor differs from client's current advisor = 0 (0.0%)
+fact_portfolio_snapshot: rows where fact advisor differs from client's current advisor = 0 (0.0%)
+fact_transactions: rows where fact advisor differs from client's current advisor = 0 (0.0%)
+
+=== GRAIN CHECKS (no duplicates at the stated grain) ===
+fact_fees unique on ['client_id', 'fee_date']: duplicates=0 -> PASS
+fact_portfolio_snapshot unique on ['client_id', 'snapshot_date']: duplicates=0 -> PASS
+fact_transactions unique on ['txn_id']: duplicates=0 -> PASS
+fact_portfolio_snapshot: 129,547 rows vs 2,500 clients x 60 months = 150,000 -> not every client has every month (joins/leaves), so the grain is 'at most one per client per month'
+fact_transactions: max transactions for one client on one day = 4 -> grain is the transaction, not the client-day
+
+=== MEASURE CHECKS (Part C) ===
+fact_fees amount = aum_basis x bps_charged / 10000 / 12 (within $1): 100.0% of rows
+fact_fees aum_basis equals that month's snapshot aum: 100.0% of 122,197 matched rows
+active_alpha_ytd = return_ytd - benchmark_return_ytd: 100.0% of rows
+fact_transactions amount < 0 on any row: False  (direction comes from txn_type, not the sign)
+              count     min        max
+txn_type                              
+Advisory Fee  35742   51.19  142855.43
+Buy           83498   16.85  249302.33
+Deposit       35956  505.66   99990.86
+Dividend      53826   13.33  248324.34
+Sell          59720   14.62  248720.37
+Withdrawal    29830  506.77   99996.46
+snapshot dates: 60 distinct, 2020-01-01 to 2024-12-01, flagged is_month_end in dim_date: 0
+is_return_suspect = 1 on 3,875 rows; max return_ytd on those rows = 94.67
+
+=== SUMMARY: ALL CHECKS PASSED ===
