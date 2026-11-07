@@ -33,6 +33,8 @@ secrets.*
 !hw04/data/clean/*.csv
 !hw04/data/audit/*.csv
 !hw04/reports/*.csv
+# HW6: submit the reconciliation inputs/outputs (hw06/data stays ignored)
+!hw06/reports/*.csv
 *.xlsx
 *.parquet
 *.h5

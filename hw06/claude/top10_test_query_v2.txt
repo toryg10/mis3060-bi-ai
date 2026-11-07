@@ -1,0 +1,76 @@
+DEFINE
+    MEASURE fact_portfolio_snapshot[Top 10 Client Share] =
+        VAR _LastDate =
+            LASTNONBLANK ( dim_date[Date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+        VAR _ClientBalances =
+            CALCULATETABLE (
+                ADDCOLUMNS (
+                    VALUES ( fact_portfolio_snapshot[client_id] ),
+                    "@Balance", CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ) )
+                ),
+                _LastDate
+            )
+        VAR _Top10 =
+            TOPN ( 10, _ClientBalances, [@Balance], DESC, fact_portfolio_snapshot[client_id], ASC )
+        RETURN
+            DIVIDE ( SUMX ( _Top10, [@Balance] ), [Ending AUM] )
+
+    -- Sanity checks, same date logic
+    MEASURE fact_portfolio_snapshot[Last Snapshot Date] =
+        MAXX (
+            LASTNONBLANK ( dim_date[Date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) ),
+            dim_date[Date]
+        )
+    MEASURE fact_portfolio_snapshot[Clients Ranked] =
+        VAR _LastDate =
+            LASTNONBLANK ( dim_date[Date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+        RETURN
+            CALCULATE ( DISTINCTCOUNT ( fact_portfolio_snapshot[client_id] ), _LastDate )
+    MEASURE fact_portfolio_snapshot[Sum of Client Ending AUM] =
+        VAR _LastDate =
+            LASTNONBLANK ( dim_date[Date], CALCULATE ( COUNTROWS ( fact_portfolio_snapshot ) ) )
+        RETURN
+            SUMX (
+                CALCULATETABLE ( VALUES ( fact_portfolio_snapshot[client_id] ), _LastDate ),
+                CALCULATE ( SUM ( fact_portfolio_snapshot[aum] ), _LastDate )
+            )
+    MEASURE fact_portfolio_snapshot[Denominator Gap] =
+        [Sum of Client Ending AUM] - [Ending AUM]           -- should be 0
+
+-- 1. Grand total
+EVALUATE
+ROW (
+    "Last Snapshot Date", [Last Snapshot Date],
+    "Ending AUM", [Ending AUM],
+    "Top 10 Client Share", [Top 10 Client Share],
+    "Share x 10000", [Top 10 Client Share] * 10000,
+    "Clients Ranked", [Clients Ranked],
+    "Denominator Gap", [Denominator Gap]
+)
+
+-- 2. By year
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[Year],
+    "Last Snapshot Date", [Last Snapshot Date],
+    "Ending AUM", [Ending AUM],
+    "Top 10 Client Share", [Top 10 Client Share],
+    "Share x 10000", [Top 10 Client Share] * 10000,
+    "Clients Ranked", [Clients Ranked],
+    "Denominator Gap", [Denominator Gap]
+)
+ORDER BY dim_date[Year]
+
+-- 3. By client tier, 2024 only
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_client[client_tier],
+    TREATAS ( { 2024 }, dim_date[Year] ),
+    "Last Snapshot Date", [Last Snapshot Date],
+    "Ending AUM", [Ending AUM],
+    "Top 10 Client Share", [Top 10 Client Share],
+    "Share x 10000", [Top 10 Client Share] * 10000,
+    "Clients Ranked", [Clients Ranked],
+    "Denominator Gap", [Denominator Gap]
+)
+ORDER BY dim_client[client_tier]
