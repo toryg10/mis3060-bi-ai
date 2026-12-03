@@ -1,0 +1,27 @@
+// HW7 Part D: every Power BI value to reconcile, in long form (measure, slice, value) -- same format as HW6
+EVALUATE
+UNION (
+    CALCULATETABLE ( UNION (
+        ROW ( "measure", "Ending AUM",          "slice", "year=2024", "value", FORMAT ( [Ending AUM], "0.##########" ) ),
+        ROW ( "measure", "Ending AUM LY",       "slice", "year=2024", "value", FORMAT ( [Ending AUM LY], "0.##########" ) ),
+        ROW ( "measure", "AUM YoY %",           "slice", "year=2024", "value", FORMAT ( [AUM YoY %], "0.##########" ) ),
+        ROW ( "measure", "Net Flows",           "slice", "year=2024", "value", FORMAT ( [Net Flows], "0.##########" ) ),
+        ROW ( "measure", "Market Change",       "slice", "year=2024", "value", FORMAT ( [Market Change], "0.##########" ) ),
+        ROW ( "measure", "Organic Growth Rate", "slice", "year=2024", "value", FORMAT ( [Organic Growth Rate], "0.##########" ) )
+    ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Ending AUM",    "slice", "tier=" & dim_client[client_tier] & " (2024)", "value", FORMAT ( [Ending AUM], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Ending AUM LY", "slice", "tier=" & dim_client[client_tier] & " (2024)", "value", FORMAT ( [Ending AUM LY], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Net Flows",     "slice", "tier=" & dim_client[client_tier] & " (2024)", "value", FORMAT ( [Net Flows], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_client[client_tier] ), "measure", "Market Change", "slice", "tier=" & dim_client[client_tier] & " (2024)", "value", FORMAT ( [Market Change], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Ending AUM",    "slice", "region=" & dim_advisor[region] & " (2024)", "value", FORMAT ( [Ending AUM], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Ending AUM LY", "slice", "region=" & dim_advisor[region] & " (2024)", "value", FORMAT ( [Ending AUM LY], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Net Flows",     "slice", "region=" & dim_advisor[region] & " (2024)", "value", FORMAT ( [Net Flows], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( SELECTCOLUMNS ( VALUES ( dim_advisor[region] ), "measure", "Market Change", "slice", "region=" & dim_advisor[region] & " (2024)", "value", FORMAT ( [Market Change], "0.##########" ) ), dim_date[year] = 2024 ),
+    CALCULATETABLE ( UNION (
+        ROW ( "measure", "Ending Clients",     "slice", "tier=Retail (2024)", "value", FORMAT ( [Ending Clients], "0.##########" ) ),
+        ROW ( "measure", "Avg AUM per Client", "slice", "tier=Retail (2024)", "value", FORMAT ( [Avg AUM per Client], "0.##########" ) ),
+        ROW ( "measure", "Fee Yield (bps)",    "slice", "tier=Retail (2024)", "value", FORMAT ( [Fee Yield (bps)], "0.##########" ) ),
+        ROW ( "measure", "AUM-Weighted Alpha", "slice", "tier=Retail (2024)", "value", FORMAT ( [AUM-Weighted Alpha], "0.##########" ) ),
+        ROW ( "measure", "Alpha Signal",       "slice", "tier=Retail (2024)", "value", [Alpha Signal] )
+    ), dim_date[year] = 2024, dim_client[client_tier] = "Retail" )
+)

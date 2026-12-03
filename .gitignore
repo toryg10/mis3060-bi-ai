@@ -35,6 +35,9 @@ secrets.*
 !hw04/reports/*.csv
 # HW6: submit the reconciliation inputs/outputs (hw06/data stays ignored)
 !hw06/reports/*.csv
+# HW7: submit the growth extract and reconciliation files (source CSVs stay ignored)
+!hw07/data/growth_extract.csv
+!hw07/reports/*.csv
 *.xlsx
 *.parquet
 *.h5
