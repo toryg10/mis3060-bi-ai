@@ -38,6 +38,8 @@ secrets.*
 # HW7: submit the growth extract and reconciliation files (source CSVs stay ignored)
 !hw07/data/growth_extract.csv
 !hw07/reports/*.csv
+# HW8: the app needs its data on GitHub for Streamlit Cloud
+!hw08/data/wildcat/*.csv
 *.xlsx
 *.parquet
 *.h5
