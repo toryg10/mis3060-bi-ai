@@ -78,6 +78,31 @@ def label_metric(col, label, value, note, **kwargs):
         col.metric(label, value, delta=note, delta_color="off", **kwargs)
 
 
+def year_trend(df, year):
+    """Monthly Ending AUM from December of the prior year to December of year.
+
+    Starting at the prior December makes the trend's % change the same
+    number as the AUM YoY % on the cards. Returns (table, change, start_label);
+    change is NaN when there is no prior year or the start is 0.
+    """
+    by_month = df.groupby("month", as_index=False)["ending_aum"].sum()
+    by_month = by_month[(by_month["month"] >= pd.Timestamp(year - 1, 12, 1))
+                        & (by_month["month"] <= pd.Timestamp(year, 12, 1))]
+    has_prior = (by_month["month"] == pd.Timestamp(year - 1, 12, 1)).any()
+    start_label = f"December {year - 1}" if has_prior else f"January {year}"
+    first, last = by_month["ending_aum"].iloc[0], by_month["ending_aum"].iloc[-1]
+    change = (last - first) / first if has_prior and first else float("nan")
+    return by_month, change, start_label
+
+
+def change_title(name, change, start_label, year):
+    """'X grew 18.3% from December 2023 to December 2024' (or fell / no prior year)."""
+    if change != change:            # NaN
+        return f"{name} by month in {year} (no prior-year balance to compare)"
+    verb = "grew" if change >= 0 else "fell"
+    return f"{name} {verb} {abs(change):.1%} from {start_label} to December {year}"
+
+
 def style(fig, title, subtitle=None, height=380):
     """Apply the app's chart style: insight title, white background, no clutter."""
     full = f"<b>{title}</b>"

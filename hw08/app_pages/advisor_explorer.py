@@ -7,8 +7,9 @@ flag) and a drill into one advisor: KPIs, AUM trend and top 10 clients.
 import plotly.graph_objects as go
 import streamlit as st
 
-from app_pages.common import (ACCENT, filter_caption, filtered_monthly, filtered_snapshots,
-                              label_metric, scale, stop_if_empty, style)
+from app_pages.common import (ACCENT, change_title, filter_caption, filtered_monthly,
+                              filtered_snapshots, label_metric, scale, stop_if_empty, style,
+                              year_trend)
 from wildcat import metrics as m
 
 year = st.session_state["year"]
@@ -25,7 +26,8 @@ n_above = int((card["flag"] == "Above firm").sum())
 n_below = int((card["flag"] == "Below firm").sum())
 th = f"{m.FLAG_BPS:.0f} bps"
 if n_above + n_below == 0:
-    st.title(f"All {len(card)} advisors charge within {th} of the firm's fee rate in {year}")
+    who = "The one advisor shown charges" if len(card) == 1 else f"All {len(card)} advisors charge"
+    st.title(f"{who} within {th} of the firm's fee rate in {year}")
 else:
     st.title(f"{year}: {n_above} advisor{'s' if n_above != 1 else ''} above the firm's fee rate, "
              f"{n_below} below (by more than {th})")
@@ -95,7 +97,7 @@ label_metric(k5, "AUM-Weighted Alpha", m.pct(alpha), m.alpha_signal(alpha),
 
 left, right = st.columns([3, 2])
 with left:
-    tr = adv_year.groupby("month", as_index=False)["ending_aum"].sum()
+    tr, change, start_label = year_trend(adv_all, year)
     div, suffix = scale(tr["ending_aum"])
     fig = go.Figure(go.Scatter(
         x=tr["month"], y=tr["ending_aum"] / div, mode="lines",
@@ -104,15 +106,14 @@ with left:
         hovertemplate="%{x|%b %Y}: %{customdata}<extra></extra>",
     ))
     fig.update_yaxes(tickprefix="$", ticksuffix=suffix, rangemode="tozero")
-    first, last = tr["ending_aum"].iloc[0], tr["ending_aum"].iloc[-1]
-    change = (last - first) / first if first else float("nan")
-    style(fig, f"{pick}'s book {'grew' if change >= 0 else 'fell'} {abs(change):.1%} from January to December {year}",
+    style(fig, change_title(f"{pick}'s book", change, start_label, year),
           f"Ending AUM by month, ${suffix} (axis starts at $0)")
     st.plotly_chart(fig, width="stretch")
 
 with right:
     snaps = filtered_snapshots()
     top = m.top_clients(snaps[snaps["advisor_id"] == row["advisor_id"]], 10)
+    stop_if_empty(top, f"No clients for {pick} with these filters.")
     st.markdown(f"**Top 10 clients of {pick} by Ending AUM**")
     st.dataframe(
         top[["client_name", "client_tier", "aum"]],

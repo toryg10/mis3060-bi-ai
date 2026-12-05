@@ -39,7 +39,7 @@ Mapping rule: card → `st.metric`, slicer → sidebar widget, chart → Plotly,
 | Region slicer (multi-select) | Sidebar `multiselect` (shared, `key="regions"`) | Same |
 | (no tier slicer on page 1; tier was a drill-through) | Sidebar `multiselect` for client tier (shared, `key="tiers"`) | **Add:** the assignment requires Year, Client tier and Region on every page |
 | Market Change caveat text box | `st.caption` under the waterfall, plus the full caveat on the About page | Same |
-| (none) | AUM trend: Plotly line of monthly Ending AUM for the selected year, y-axis from $0 | **Add:** required by HW8; uses the same encoding as the Segment Detail trend |
+| (none) | AUM trend: Plotly line of monthly Ending AUM from December of the prior year to December, y-axis from $0 (so the % change in its title equals AUM YoY %) | **Add:** required by HW8; uses the same encoding as the Segment Detail trend |
 | Tooltips with Net Flows, Market Change and Total Growth in dollars | Plotly `hovertemplate` with the same three values | Same |
 | Tier and region charts filter each other on click | Not rebuilt | **Change:** Streamlit charts don't cross-filter by default; the shared sidebar filters do the same job and are easier to see |
 
@@ -58,7 +58,7 @@ Mapping rule: card → `st.metric`, slicer → sidebar widget, chart → Plotly,
 | App page | Content | Status |
 |---|---|---|
 | **Advisor Explorer** | Scorecard of all 25 advisors (Ending AUM, clients, fee rate in bps, **gap vs. firm** in bps, flag) with `st.column_config`; `selectbox` drill into one advisor: KPIs, AUM trend, top 10 clients | **Add:** the MD asked to see "each advisor"; Power BI only went down to tier |
-| **Client Explorer** | Page filters (risk profile, AUM range, exclude suspect returns); client list with CSV `st.download_button`; one-client detail with return vs. benchmark (YTD, by month) | **Add:** "each client"; download was not in the Power BI report |
+| **Client Explorer** | Page filters (risk profile, AUM range, exclude suspect returns); client list (clients with a balance in the year's last month, the same month Ending AUM uses) with CSV `st.download_button`; one-client detail with return vs. benchmark (YTD, by month) | **Add:** "each client"; download was not in the Power BI report |
 | **About** | KPI definitions, data limitations, AI-assisted and audited summary with audit table | **Add** |
 | (all pages) | Caption stating the active filters; `st.warning` + `st.stop()` when a filter combination has no data | **Add** |
 | (behind the app) | KPI logic in `wildcat/metrics.py`, tested with pytest against the Assignment 6 values | **Add:** in Power BI the measures were checked by a separate reconciliation script; here the tests run on the same functions the app uses |

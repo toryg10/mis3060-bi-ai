@@ -17,8 +17,12 @@ filter_caption()
 snaps = filtered_snapshots()
 stop_if_empty(snaps)
 
-# One row per client: their last month in the selected year.
-last = snaps.sort_values("month").groupby("client_id").tail(1)
+# One row per client in the LAST month of the selection, the same month
+# "Ending AUM" uses everywhere else. Clients who left earlier in the year
+# have no balance at year end, so they are not listed (2023: 162 clients).
+last_month = snaps["month"].max()
+last = snaps[snaps["month"] == last_month]
+departed = len(set(snaps["client_id"]) - set(last["client_id"]))
 # A client is "suspect" if any of their monthly returns this year is flagged.
 suspect_ids = set(snaps.loc[snaps["is_return_suspect"] == 1, "client_id"])
 clients = last.assign(has_suspect=last["client_id"].isin(suspect_ids))
@@ -51,6 +55,9 @@ if exclude:
 st.caption(f"**Page filters:** Risk: {'all' if len(risk) == len(risk_options) else ', '.join(risk) or 'none'} · "
                f"AUM ${aum_range[0]:,}K-${aum_range[1]:,}K · "
                f"Suspect returns {'excluded' if exclude else 'included'}")
+if departed:
+    st.caption(f"{departed:,} clients left before {last_month:%B %Y} and have no year-end balance, "
+               "so they are not listed.")
 stop_if_empty(shown, "No clients match these filters. Widen the risk profile or AUM range.")
 
 beat = (shown["active_alpha_ytd"] > 0).mean()
@@ -108,9 +115,12 @@ cid = st.selectbox("Pick a client", ids, format_func=labels.get, key="client_pic
 one = snaps[snaps["client_id"] == cid].sort_values("month")
 info = one.iloc[-1]
 gap = info["active_alpha_ytd"]
-verb = "beat" if gap > 0 else "trailed"
-st.subheader(f"{info['client_name']} {verb} the {info['benchmark']} by "
-             f"{abs(gap) * 100:.2f} points in {year}")
+if gap == 0:
+    st.subheader(f"{info['client_name']} matched the {info['benchmark']} in {year}")
+else:
+    verb = "beat" if gap > 0 else "trailed"
+    st.subheader(f"{info['client_name']} {verb} the {info['benchmark']} by "
+                 f"{abs(gap) * 100:.2f} points in {year}")
 st.caption(f"{info['client_tier']} · {info['risk_profile']} · Advisor: {info['advisor']} "
            f"({info['region']})")
 

@@ -142,14 +142,16 @@ def advisor_scorecard(df):
 
     Gap vs. firm = advisor effective fee rate - firm effective fee rate
     (same filters). Flag: "Below firm" if the gap < -2 bps, "Above firm"
-    if > +2 bps, otherwise "In line".
+    if > +2 bps, otherwise "In line"; "n/a" if the rate can't be computed.
     """
     firm_rate = effective_fee_rate_bps(df)
     rows = []
     for (advisor_id, advisor, region), g in df.groupby(["advisor_id", "advisor", "region"]):
         rate = effective_fee_rate_bps(g)
         gap = rate - firm_rate
-        if gap < -FLAG_BPS:
+        if math.isnan(gap):
+            flag = "n/a"                  # no fee basis: can't compare
+        elif gap < -FLAG_BPS:
             flag = "Below firm"
         elif gap > FLAG_BPS:
             flag = "Above firm"

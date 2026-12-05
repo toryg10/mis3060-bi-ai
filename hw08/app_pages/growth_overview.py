@@ -11,8 +11,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app_pages.common import (ACCENT, DARK_GREY, GREY, filter_caption, filtered_monthly,
-                              filtered_snapshots, label_metric, scale, stop_if_empty, style)
+from app_pages.common import (ACCENT, DARK_GREY, GREY, change_title, filter_caption,
+                              filtered_monthly, filtered_snapshots, label_metric, scale,
+                              stop_if_empty, style, year_trend)
 from wildcat import metrics as m
 
 year, tiers, regions = st.session_state["year"], st.session_state["tiers"], st.session_state["regions"]
@@ -109,7 +110,10 @@ def split_chart(df, column, label):
         fig.update_layout(barmode="relative")
         fig.update_xaxes(tickprefix="$", ticksuffix=suffix, zeroline=True,
                          zerolinecolor=DARK_GREY)
-        title = f"Markets fell in {year} for at least one {label}: shown in dollars, not shares"
+        negatives = [name for name, col in [("markets", "market_change"), ("net flows", "net_flows")]
+                     if (df[col] < 0).any()]
+        title = (f"{' and '.join(negatives).capitalize()} went negative for at least one {label} "
+                 f"in {year}: shown in dollars, not shares")
         subtitle = f"{year} net flows (blue) and market change (grey) by {label}, ${suffix}"
     fig.update_yaxes(title=None)
     return style(fig, title, subtitle, height=320)
@@ -208,7 +212,7 @@ label_metric(k5, "AUM-Weighted Alpha", m.pct(alpha), signal, border=True,
 
 left, right = st.columns([1, 1])
 with left:
-    seg_trend = seg_year.groupby("month", as_index=False)["ending_aum"].sum()
+    seg_trend, change, start_label = year_trend(seg_all, year)
     div, suffix = scale(seg_trend["ending_aum"])
     fig = go.Figure(go.Scatter(
         x=seg_trend["month"], y=seg_trend["ending_aum"] / div, mode="lines",
@@ -217,15 +221,14 @@ with left:
         hovertemplate="%{x|%b %Y}: %{customdata}<extra></extra>",
     ))
     fig.update_yaxes(tickprefix="$", ticksuffix=suffix, rangemode="tozero")
-    first, last = seg_trend["ending_aum"].iloc[0], seg_trend["ending_aum"].iloc[-1]
-    change = (last - first) / first if first else float("nan")
-    style(fig, f"{seg_tier} AUM {'grew' if change >= 0 else 'fell'} {abs(change):.1%} from January to December",
+    style(fig, change_title(f"{seg_tier} AUM", change, start_label, year),
           f"{seg_tier} Ending AUM by month, ${suffix} (axis starts at $0)")
     st.plotly_chart(fig, width="stretch")
 
 with right:
     snaps = filtered_snapshots()
     top = m.top_clients(snaps[snaps["client_tier"] == seg_tier], 10)
+    stop_if_empty(top, f"No {seg_tier} clients for these filters.")
     st.markdown(f"**Top 10 {seg_tier} clients by Ending AUM**")
     st.dataframe(
         top[["client_id", "client_name", "region", "aum"]],
